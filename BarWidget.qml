@@ -567,7 +567,8 @@ BarWidget {
     anchors.fill: parent
     bar: root.bar
     // Nerd Font: chip (CPU) dan memori
-    text: "\u{F0EE0} " + root.cpu + "%   \u{F035B} " + root.ram + "%"
+    // Bar vertikal terlalu sempit untuk angka; angkanya ada di tooltip
+    text: root.vertical ? "\u{F0EE0}" : "\u{F0EE0} " + root.cpu + "%   \u{F035B} " + root.ram + "%"
     tooltipText: "CPU " + root.cpu + "% · RAM " + root.ram + "%"
     onPressed: root.popupOpen = !root.popupOpen
   }

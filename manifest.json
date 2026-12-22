@@ -1,11 +1,22 @@
 {
   "schemaVersion": 1,
   "id": "rafael.resources",
-  "name": "CPU & RAM",
+  "name": "System Resources",
   "version": "1.0.0",
-  "author": "rafael",
-  "description": "CPU and RAM usage in the bar; click opens btop",
-  "kinds": ["bar-widget"],
-  "entryPoints": { "barWidget": "BarWidget.qml" },
-  "barWidget": { "displayName": "CPU & RAM", "description": "CPU and RAM usage", "category": "Hardware", "allowMultiple": false, "defaultSection": "right" }
+  "author": "rafaelnuansa",
+  "description": "CPU and RAM in the bar, with a system monitor popup: processes, sensors, GPU, storage and power profile",
+  "kinds": [
+    "bar-widget"
+  ],
+  "entryPoints": {
+    "barWidget": "BarWidget.qml"
+  },
+  "barWidget": {
+    "displayName": "System Resources",
+    "description": "CPU and RAM usage",
+    "category": "Hardware",
+    "allowMultiple": false,
+    "defaultSection": "right"
+  },
+  "license": "MIT"
 }

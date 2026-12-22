@@ -5,11 +5,11 @@ for f in /sys/class/hwmon/hwmon*/fan*_input; do
   echo "fan|$n|$(cat "$f")"
 done
 for h in /sys/class/hwmon/hwmon*; do
-  [ "$(cat $h/name)" = coretemp ] && echo "cputemp|$(($(cat $h/temp1_input) / 1000))"
+  [[ $(cat $h/name) =~ ^(coretemp|k10temp|zenpower)$ ]] && echo "cputemp|$(($(cat $h/temp1_input) / 1000))"
 done
 for c in /sys/class/drm/card[0-9]; do
   case $(cat $c/device/vendor) in
-    0x8086) echo "igpu|$(cat $c/gt_act_freq_mhz)|$(cat $c/gt_max_freq_mhz)" ;;
+    0x8086) [ -r $c/gt_act_freq_mhz ] && echo "igpu|$(cat $c/gt_act_freq_mhz)|$(cat $c/gt_max_freq_mhz)" ;;
     0x10de)
       # jangan bangunkan dGPU yang sedang tidur
       if [ "$(cat $c/device/power/runtime_status)" = active ]; then
@@ -34,7 +34,7 @@ row cpu "Arsitektur" "$(get Architecture) · $(get Virtualization)"
 read -r a b c _ </proc/loadavg; row cpu "Load 1/5/15 mnt" "$a · $b · $c"
 row cpu Uptime "$(uptime -p | sed 's/^up //')"
 for h in /sys/class/hwmon/hwmon*; do
-  [ "$(cat $h/name)" = coretemp ] || continue
+  [[ $(cat $h/name) =~ ^(coretemp|k10temp|zenpower)$ ]] || continue
   for t in $h/temp*_input; do row cpu "Suhu $(cat ${t%_input}_label)" "$(($(cat $t) / 1000))°C"; done
 done
 i=0; while [ -r $cpu/cpu$i/cpufreq/scaling_cur_freq ]; do echo "freq|$i|$(cat $cpu/cpu$i/cpufreq/scaling_cur_freq)"; i=$((i + 1)); done
@@ -47,12 +47,12 @@ row mem "Swap aktif" "$(swapon --noheadings --show=NAME,TYPE,USED | tr -s ' ' | 
 
 for c in /sys/class/drm/card[0-9]; do
   addr=$(basename $(readlink -f $c/device))
-  n=$([ $(cat $c/device/vendor) = 0x8086 ] && echo iGPU || echo dGPU)
+  case $(cat $c/device/vendor) in 0x8086) n=iGPU ;; 0x10de) n=dGPU ;; *) n=GPU ;; esac
   row gpu "$n" "$(lspci -s $addr | sed 's/^[^ ]* [^:]*: //; s/ (rev.*//')"
   row gpu "$n driver" "$(basename $(readlink $c/device/driver)) · $(cat $c/device/power/runtime_status)"
-  if [ $n = iGPU ]; then
+  if [ $n = iGPU ] && [ -r $c/gt_cur_freq_mhz ]; then
     row gpu "iGPU clock" "$(cat $c/gt_cur_freq_mhz) MHz (min $(cat $c/gt_min_freq_mhz), maks $(cat $c/gt_max_freq_mhz))"
-  elif [ "$(cat $c/device/power/runtime_status)" = active ]; then
+  elif [ $n = dGPU ] && [ "$(cat $c/device/power/runtime_status)" = active ] && command -v nvidia-smi >/dev/null; then
     IFS=, read -r ver ps sm mc pw <<<"$(nvidia-smi --query-gpu=driver_version,pstate,clocks.sm,clocks.mem,power.draw --format=csv,noheader)"
     row gpu "dGPU versi driver" "$ver"
     row gpu "dGPU performa" "${ps# }"
