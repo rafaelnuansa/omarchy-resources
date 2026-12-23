@@ -16,9 +16,9 @@ The interface text is in Indonesian.
 
 ## Dependencies
 
-Omarchy 4.6+, `procps-ng`, `util-linux`, `pciutils`, `power-profiles-daemon`. `nvidia-smi` is optional, for NVIDIA details.
+Omarchy 4.6+, `procps-ng`, `util-linux` 2.42+ (`getino`, `kill PID:inode`), `pciutils`, `power-profiles-daemon`. `nvidia-smi` is optional, for NVIDIA details.
 Sensors that a machine does not have are left out.
 
 ## Test
 
-    node test.js
+    node test.js && ./test.sh

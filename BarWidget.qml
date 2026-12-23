@@ -62,11 +62,11 @@ BarWidget {
     root.freqs = freqList
   }
 
-  // Cek nama dulu agar PID yang sudah dipakai ulang tidak ikut terbunuh
+  // kill "PID:inode" memakai pidfd: ditolak kernel bila PID sudah dipakai proses lain
   function kill(proc) {
     if (root.armedPid !== proc.pid) { root.armedPid = proc.pid; disarm.restart(); return }
     root.armedPid = 0
-    Quickshell.execDetached(["sh", "-c", '[ "$(cat /proc/$1/comm)" = "$2" ] && kill "$1" || omarchy-notification-send "Gagal menghentikan proses" "PID $1"', "sh", String(proc.pid), proc.name])
+    Quickshell.execDetached(["sh", "-c", '[ -n "$2" ] && env kill -- "$2" || omarchy-notification-send "Gagal menghentikan proses" "PID $1"', "sh", String(proc.pid), proc.id])
   }
 
   FileView {
@@ -106,7 +106,9 @@ BarWidget {
   // Proses & sensor hanya dibaca saat dropdown terbuka
   Process {
     id: top
-    command: ["env", "LC_ALL=C", "top", "-bn2", "-d1", "-w512"]
+    // identitas dibaca sebelum top, jadi tidak mungkin milik proses yang lebih baru dari yang tampil.
+    // getino berhenti bila sebuah PID keburu mati, maka diulang
+    command: ["sh", "-c", "cd /proc && for i in 1 2 3; do getino -p [0-9]* 2>/dev/null && break; done; LC_ALL=C exec top -bn2 -d1 -w512"]
     // daftar dibekukan selama menunggu konfirmasi kill
     stdout: StdioCollector { onStreamFinished: if (!root.armedPid) root.procs = Procs.parse(text) }
   }
